@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claw Build — Feature Store</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #0f0a06;
+      --surface: #1a120c;
+      --card: #261b12;
+      --card-hover: #332418;
+      --border: #4d3624;
+      --text: #f0e6dd;
+      --text-dim: #b39d8c;
+      --text-muted: #806e60;
+      --accent: #ff5500;
+      --accent-glow: rgba(255, 85, 0, .18);
+      --green: #e63900;
+      --green-glow: rgba(230, 57, 0, .15);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 85, 0, .06), transparent 60%), radial-gradient(ellipse 60% 40% at 80% 100%, rgba(230, 57, 0, .05), transparent 50%);
+      pointer-events: none;
+      z-index: 0
+    }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 40px 24px 10px;
+      position: relative;
+      z-index: 1
+    }
+
+    .hero-img {
+      width: min(680px, 95vw);
+      border-radius: 18px;
+      margin: 0 auto 20px;
+      display: block;
+      box-shadow: 0 12px 50px rgba(0, 0, 0, .5), 0 0 80px rgba(255, 85, 0, .08);
+      border: 1px solid rgba(255, 85, 0, .15)
+    }
+
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -1px;
+      margin-bottom: 6px
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, #ff8800, #ff5500, #cc2200);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text
+    }
+
+    .hero .sub {
+      font-size: .95rem;
+      color: var(--text-dim);
+      max-width: 520px;
+      margin: 0 auto 24px;
+      line-height: 1.6;
+      font-weight: 400
+    }
+
+    .hero .stats {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px
+    }
+
+    .hero .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 18px;
+      font-size: .82rem;
+      color: var(--text-dim)
+    }
+
+    .hero .stat strong {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-right: 3px
+    }
+
+    /* SEARCH */
+    .controls {
+      max-width: 720px;
+      margin: 20px auto 16px;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1
+    }
+
+    .search-box {
+      position: relative
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 13px 16px 13px 46px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: .95rem;
+      font-family: 'Outfit', sans-serif;
+      outline: none;
+      transition: .25s
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow)
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted)
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px
+    }
+
+    /* CATEGORY NAV */
+    .cat-nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      position: relative;
+      z-index: 1
+    }
+
+    .cat-btn {
+      font-size: .78rem;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: .25s;
+      white-space: nowrap;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .cat-btn:hover {
+      border-color: var(--accent);
+      color: var(--text)
+    }
+
+    .cat-btn.active {
+      color: #fff;
+      border-color: transparent
+    }
+
+    .cat-btn .emoji {
+      font-size: .9rem
+    }
+
+    /* SECTION HEADERS */
+    .section-header {
+      max-width: 1100px;
+      margin: 32px auto 14px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      z-index: 1
+    }
+
+    .section-header .emoji {
+      font-size: 1.4rem
+    }
+
+    .section-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700
+    }
+
+    .section-header .line {
+      flex: 1;
+      height: 1px;
+      opacity: .3
+    }
+
+    .section-header .count {
+      font-size: .75rem;
+      color: var(--text-muted);
+      font-weight: 500
+    }
+
+    /* GRID */
+    .section-grid {
+      max-width: 1100px;
+      margin: 0 auto 8px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      position: relative;
+      z-index: 1
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      transition: .25s;
+      position: relative;
+      overflow: hidden
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      opacity: 0;
+      transition: .25s
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .25)
+    }
+
+    .card:hover::before {
+      opacity: 1
+    }
+
+    .card.selected {
+      border-color: var(--green)
+    }
+
+    .card.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #000;
+      font-size: .8rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .card h3 {
+      font-size: .92rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-right: 30px
+    }
+
+    .card h3 .emoji {
+      font-size: 1rem
+    }
+
+    .card p {
+      font-size: .78rem;
+      color: var(--text-dim);
+      line-height: 1.55;
+      margin-bottom: 8px
+    }
+
+    .card .origin {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap
+    }
+
+    .card .origin span {
+      font-size: .6rem;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .04);
+      color: var(--text-muted);
+      font-weight: 500
+    }
+
+    /* EMPTY STATE */
+    .empty {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-muted);
+      font-size: 1rem;
+      position: relative;
+      z-index: 1
+    }
+
+    /* BASKET */
+    .basket {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      transition: transform .3s ease
+    }
+
+    .basket.hidden {
+      transform: translateY(100%)
+    }
+
+    .basket-bar {
+      background: rgba(13, 34, 40, .92);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: space-between;
+      flex-wrap: wrap
+    }
+
+    .basket-info {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .basket-count {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: .85rem;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .basket-info span {
+      font-size: .9rem;
+      font-weight: 600
+    }
+
+    .basket-actions {
+      display: flex;
+      gap: 10px
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+      font-family: 'Outfit', sans-serif
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000
+    }
+
+    .btn-primary:hover {
+      background: #1bc49b;
+      transform: translateY(-1px)
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim)
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .65);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .3s
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    .modal-head {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .modal-head h2 {
+      font-size: 1.15rem;
+      font-weight: 700
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 4px 8px
+    }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1
+    }
+
+    .modal-body pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .78rem;
+      line-height: 1.7;
+      color: var(--accent);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 50vh;
+      overflow-y: auto
+    }
+
+    .modal-foot {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end
+    }
+
+    .copy-toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-60px);
+      background: var(--green);
+      color: #000;
+      padding: 10px 24px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: .85rem;
+      z-index: 300;
+      transition: .3s;
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .copy-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1
+    }
+
+    .spacer {
+      height: 100px
+    }
+
+    @media(max-width:600px) {
+      .hero h1 {
+        font-size: 1.6rem
+      }
+
+      .section-grid {
+        grid-template-columns: 1fr
+      }
+
+      .basket-bar {
+        flex-direction: column;
+        text-align: center
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="hero">
+    <img class="hero-img" src="claw-build-hero.jpg" alt="Claw Build">
+    <h1>Claw <span>Build</span></h1>
+    <p class="sub">Pick the features you want. Get a prompt to build them. <br>Powered by the open-source AI agent
+      ecosystem.</p>
+    <div class="stats">
+      <div class="stat"><strong id="totalCount">0</strong> features</div>
+      <div class="stat"><strong id="selectedCount">0</strong> selected</div>
+      <div class="stat"><strong>7</strong> projects</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-box">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.35-4.35" />
+      </svg>
+      <input type="text" id="search" placeholder="Search features…">
+    </div>
+  </div>
+
+  <div class="cat-nav" id="catNav"></div>
+  <div id="content"></div>
+  <div class="spacer"></div>
+
+  <div class="basket hidden" id="basket">
+    <div class="basket-bar">
+      <div class="basket-info">
+        <div class="basket-count" id="basketCount">0</div><span>features in basket</span>
+      </div>
+      <div class="basket-actions">
+        <button class="btn btn-outline" onclick="clearBasket()">Clear</button>
+        <button class="btn btn-primary" onclick="openModal()">📋 Generate Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h2>📋 Your Build Prompt</h2><button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <pre id="promptOutput"></pre>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal()">Close</button>
+        <button class="btn btn-primary" onclick="copyPrompt()">📋 Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+  <div class="copy-toast" id="toast">✅ Copied to clipboard!</div>
+
+  <script>
+    // ── CATEGORY CONFIG (emoji + color) ──
+    const CAT_CONFIG = {
+      'Messaging & Channels': { emoji: '💬', color: '#0ea5e9', label: 'Messaging' },
+      'Voice & Speech': { emoji: '🎙️', color: '#f59e0b', label: 'Voice' },
+      'Memory & Context': { emoji: '🧠', color: '#a78bfa', label: 'Memory' },
+      'LLM & Models': { emoji: '✨', color: '#ec4899', label: 'Models' },
+      'Tools & Automation': { emoji: '⚡', color: '#22d3a8', label: 'Tools' },
+      'Proactive Behavior': { emoji: '🔔', color: '#f97316', label: 'Proactive' },
+      'Security & Isolation': { emoji: '🛡️', color: '#ef4444', label: 'Security' },
+      'Agent Architecture': { emoji: '🏗️', color: '#14b8a6', label: 'Architecture' },
+      'Platform & Deployment': { emoji: '☁️', color: '#6366f1', label: 'Deployment' },
+      'UX & Interaction': { emoji: '🎨', color: '#e879f9', label: 'UX' },
+      'Why Claw Build': { emoji: '🦀', color: '#34d399', label: 'Why CB' },
+    };
+
+    // ── FEATURES ──
+    const FEATURES = [
+      // MESSAGING & CHANNELS
+      { id: "whatsapp", name: "WhatsApp", desc: "Your AI talks to people through WhatsApp — texts, photos, group chats, all of it.", cat: "Messaging & Channels", from: ["OpenClaw", "NanoClaw", "Nanobot"], prompt: "Add WhatsApp messaging integration using the Baileys library. Support text, media, group messages, and QR-code pairing for authentication. Store session credentials persistently." },
+      { id: "telegram", name: "Telegram Bot", desc: "Your AI lives inside Telegram. Send it a message, get a smart reply. Works in groups too.", cat: "Messaging & Channels", from: ["OpenClaw", "Nanobot"], prompt: "Add a Telegram bot integration using grammY or Telegraf. Support text, inline keyboards, voice messages, group chats, and rich media." },
+      { id: "discord", name: "Discord Bot", desc: "Your AI joins your Discord server. It can reply, react, and follow conversations in threads.", cat: "Messaging & Channels", from: ["OpenClaw", "ZeroClaw"], prompt: "Add Discord bot integration using discord.js. Support slash commands, reactions, threads, embeds, and voice channel presence." },
+      { id: "slack", name: "Slack Bot", desc: "Your AI shows up in your Slack workspace — answers questions in channels, DMs, and threads.", cat: "Messaging & Channels", from: ["OpenClaw", "Nanobot"], prompt: "Add Slack bot integration using Bolt SDK. Support channels, threaded replies, DMs, slash commands, and interactive blocks." },
+      { id: "signal", name: "Signal Messaging", desc: "Your AI chats over Signal — the super-private messaging app. Everything stays encrypted.", cat: "Messaging & Channels", from: ["OpenClaw"], prompt: "Add Signal messaging integration using signal-cli bridge. Support E2E encrypted text and media messaging." },
+      { id: "imessage", name: "iMessage", desc: "Your AI can text people through iMessage on your Mac — blue bubbles and all.", cat: "Messaging & Channels", from: ["OpenClaw"], prompt: "Add iMessage integration via BlueBubbles server. Support sending/receiving iMessages, reactions, and media." },
+      { id: "msteams", name: "Microsoft Teams", desc: "Your AI works inside Microsoft Teams — great for office and company use.", cat: "Messaging & Channels", from: ["OpenClaw"], prompt: "Add Microsoft Teams integration. Support channel messages, DMs, adaptive cards, and meeting notifications." },
+      { id: "webchat", name: "WebChat UI", desc: "A chat window right in your browser. Type a message, get an answer — no app needed.", cat: "Messaging & Channels", from: ["OpenClaw"], prompt: "Build a WebChat browser interface with markdown rendering, typing indicators, file upload, and WebSocket messaging." },
+      { id: "email", name: "Gmail Integration", desc: "Your AI reads your emails and can reply for you. It gets notified the moment new mail arrives.", cat: "Messaging & Channels", from: ["OpenClaw", "Nanobot"], prompt: "Add Gmail integration using Gmail API with Pub/Sub for real-time email notifications. Support reading, composing, and sending." },
+      { id: "multichannel", name: "Multi-Channel Router", desc: "One brain, many apps. Messages from WhatsApp, Telegram, Discord etc. all flow into the same AI.", cat: "Messaging & Channels", from: ["OpenClaw", "ZeroClaw"], prompt: "Build a unified multi-channel message router. All messages flow through a single bus with per-channel formatting and routing." },
+
+      // VOICE & SPEECH
+      { id: "voice-transcribe", name: "Voice Transcription", desc: "Send a voice note, get a text reply. The AI listens to what you said and responds.", cat: "Voice & Speech", from: ["OpenClaw", "Nanobot"], prompt: "Add voice transcription. When a voice message arrives, transcribe via Whisper API, then process the text normally." },
+      { id: "voice-wake", name: "Voice Wake Word", desc: "Say 'Hey Claw' and it wakes up — like Siri or Alexa, but it's your own AI.", cat: "Voice & Speech", from: ["OpenClaw"], prompt: "Add always-on voice wake word detection. Listen for a trigger phrase (e.g. 'Hey Claw') using local speech recognition and activate talk mode." },
+      { id: "talk-mode", name: "Talk Mode", desc: "Have a real voice conversation with your AI. You talk, it talks back — like a phone call.", cat: "Voice & Speech", from: ["OpenClaw"], prompt: "Add Talk Mode for voice conversations. Record speech, transcribe via Whisper, send to LLM, stream response as audio via ElevenLabs TTS." },
+      { id: "tts", name: "Text-to-Speech", desc: "Instead of typing a reply, your AI speaks it out loud as a voice message.", cat: "Voice & Speech", from: ["OpenClaw", "Nanobot"], prompt: "Add text-to-speech output. Convert text responses to audio using ElevenLabs or OpenAI TTS and send as voice messages." },
+      { id: "elevenlabs", name: "ElevenLabs Voice", desc: "Give your AI a realistic human-sounding voice powered by ElevenLabs. It doesn't sound like a robot — it sounds like a person.", cat: "Voice & Speech", from: ["Claw Build"], prompt: "Add ElevenLabs integration for ultra-realistic text-to-speech. Configure a custom voice ID, stream audio responses, and send as voice messages via Telegram or WebChat." },
+      { id: "telegram-voice", name: "Telegram Voice Messages", desc: "Send your AI a voice note on Telegram and it replies with a voice note back. A real two-way voice conversation, all inside Telegram.", cat: "Voice & Speech", from: ["Claw Build"], prompt: "Add Telegram voice message support. Receive voice notes, transcribe via Whisper, process with LLM, generate audio reply via ElevenLabs, and send back as a Telegram voice message." },
+
+      // MEMORY & CONTEXT
+      { id: "sqlite-memory", name: "SQLite Memory", desc: "Your AI remembers things between conversations — your name, preferences, past requests.", cat: "Memory & Context", from: ["NanoClaw", "Nanobot"], prompt: "Add persistent SQLite memory. Store facts, preferences, and conversation context. Load relevant memories into each LLM call." },
+      { id: "knowledge-graph", name: "Knowledge Graph", desc: "Your AI builds a web of connected facts — like a mind map that grows over time.", cat: "Memory & Context", from: ["memU"], prompt: "Add a knowledge graph memory system. Store memories as interconnected entities with relationships. Support graph traversal queries." },
+      { id: "session-pruning", name: "Context Pruning", desc: "When a conversation gets really long, the AI summarises the older parts so it doesn't lose track.", cat: "Memory & Context", from: ["OpenClaw"], prompt: "Add session context pruning. Auto-summarize older messages when approaching token limits. Support /compact command." },
+      { id: "multimodal-memory", name: "Multimodal Memory", desc: "Your AI remembers photos, voice notes, and videos you've shared — not just text.", cat: "Memory & Context", from: ["memU"], prompt: "Add multimodal memory. Extract and store information from images, audio, video, and documents with cross-modal retrieval." },
+      { id: "self-evolving", name: "Self-Evolving Memory", desc: "The AI's memory gets smarter over time — it cleans up old stuff and strengthens what matters.", cat: "Memory & Context", from: ["memU"], prompt: "Add self-evolving memory. Track access patterns, merge duplicates, reorganize structure, and implement memory decay." },
+      { id: "markdown-memory", name: "Markdown Memory", desc: "Memories saved as simple text files you can read and edit yourself. Nothing hidden.", cat: "Memory & Context", from: ["OpenClaw", "NanoClaw"], prompt: "Add Markdown-based persistent memory. Store preferences and facts as local .md files. Human-readable and git-friendly." },
+
+      // LLM & MODELS
+      { id: "multi-llm", name: "Multi-LLM Providers", desc: "Switch between ChatGPT, Claude, Gemini, and others whenever you want. Not locked into one.", cat: "LLM & Models", from: ["OpenClaw", "ZeroClaw", "Nanobot"], prompt: "Add multi-LLM support with a unified interface. Support OpenAI, Anthropic, Google, DeepSeek, Groq, and local models. Hot-swap via /model command." },
+      { id: "model-failover", name: "Model Failover", desc: "If one AI model goes down, it automatically switches to a backup — no interruption.", cat: "LLM & Models", from: ["OpenClaw", "ZeroClaw"], prompt: "Add model failover. Define a priority list. Auto-retry with next provider on failure, timeout, or rate limit." },
+      { id: "openrouter", name: "OpenRouter", desc: "One key that unlocks 100+ AI models. Try different ones without signing up for each.", cat: "LLM & Models", from: ["ZeroClaw", "Nanobot", "memU"], prompt: "Add OpenRouter integration. Use a single API key to access GPT, Claude, Gemini, Llama, Mistral, and more." },
+      { id: "local-llm", name: "Local LLMs (Ollama)", desc: "Run AI completely on your own computer. No internet needed, total privacy.", cat: "LLM & Models", from: ["OpenClaw", "Nanobot"], prompt: "Add local LLM support via Ollama. Allow fully offline private operation with locally-hosted models." },
+      { id: "thinking-levels", name: "Thinking Levels", desc: "Tell the AI how hard to think — quick answer for simple stuff, deep analysis for complex stuff.", cat: "LLM & Models", from: ["OpenClaw"], prompt: "Add thinking level control. Support /think command with levels: off, low, medium, high for varying reasoning depth." },
+
+      // TOOLS & AUTOMATION
+      { id: "shell-exec", name: "Shell Commands", desc: "Your AI can run things on your computer for you — like installing apps, moving files, or checking system info.", cat: "Tools & Automation", from: ["OpenClaw", "ZeroClaw", "Nanobot"], prompt: "Add shell command execution. Run commands, capture output, return to LLM. Include allowlists, confirmation, and timeouts." },
+      { id: "file-ops", name: "File Operations", desc: "Your AI can read, create, and organise files on your computer — like a digital assistant for your folders.", cat: "Tools & Automation", from: ["OpenClaw", "ZeroClaw", "Nanobot"], prompt: "Add file system tools. Read, write, create, delete, list, search files. Include path allowlisting and size limits." },
+      { id: "browser", name: "Browser Automation", desc: "Your AI can browse the web for you — open pages, click buttons, fill forms, take screenshots.", cat: "Tools & Automation", from: ["OpenClaw", "ZeroClaw"], prompt: "Add browser automation with Puppeteer/Playwright. Navigate, click, type, screenshot, extract content." },
+      { id: "web-search", name: "Web Search", desc: "Your AI can Google things in real time and bring back fresh answers.", cat: "Tools & Automation", from: ["OpenClaw", "NanoClaw", "Nanobot"], prompt: "Add web search via Google/Bing/DuckDuckGo APIs. Return top results with titles, snippets, URLs." },
+      { id: "cron", name: "Scheduled Tasks", desc: "Set things to happen automatically — like a daily report every morning or a weekly check-in.", cat: "Tools & Automation", from: ["OpenClaw", "NanoClaw"], prompt: "Add a cron scheduler. Support cron expressions or natural language scheduling. List, pause, delete tasks." },
+      { id: "webhooks", name: "Webhook Triggers", desc: "Other apps (like Stripe or GitHub) can poke your AI when something happens, so it reacts instantly.", cat: "Tools & Automation", from: ["OpenClaw"], prompt: "Add webhook support. Expose HTTP endpoints for incoming webhooks. Parse payloads and route to the agent." },
+      { id: "mcp", name: "MCP Tool Bridge", desc: "Plug your AI into other services — Gmail, Notion, databases — using a standard connector protocol.", cat: "Tools & Automation", from: ["OpenClaw", "Nanobot"], prompt: "Add MCP client bridge. Read server configs from JSON, connect via stdio/SSE, list tools, expose to LLM." },
+      { id: "skills", name: "Skills System", desc: "Teach your AI new tricks by dropping in a simple text file. No coding required.", cat: "Tools & Automation", from: ["OpenClaw", "NanoClaw", "Nanobot"], prompt: "Add a skills system. Skills are markdown files defining new capabilities. Load from /skills directory on startup." },
+
+      // PROACTIVE BEHAVIOR
+      { id: "morning-checkin", name: "Morning Briefing", desc: "Every morning your AI sends you a summary — weather, calendar, tasks, news. Like a personal assistant.", cat: "Proactive Behavior", from: ["OpenClaw"], prompt: "Add proactive morning check-in. At configurable time, gather weather, calendar, tasks, news and send a briefing." },
+      { id: "evening-recap", name: "Evening Recap", desc: "At the end of the day, your AI tells you what happened — messages handled, things still to do.", cat: "Proactive Behavior", from: ["OpenClaw"], prompt: "Add evening recap. Generate a daily summary of messages handled, tasks completed, and pending items." },
+      { id: "heartbeat", name: "Heartbeat System", desc: "Your AI quietly watches for important events in the background and nudges you when something comes up.", cat: "Proactive Behavior", from: ["OpenClaw"], prompt: "Add a heartbeat loop. Check for new events at intervals and proactively notify the user when something noteworthy is detected." },
+      { id: "proactive-recs", name: "Smart Recommendations", desc: "Your AI learns your habits and starts suggesting things before you even ask.", cat: "Proactive Behavior", from: ["memU"], prompt: "Add proactive recommendations. Track behavior patterns and suggest actions before being asked." },
+
+      // SECURITY & ISOLATION
+      { id: "container-sandbox", name: "Container Sandbox", desc: "When the AI runs tasks on your computer, it does so in a sealed box — so it can't accidentally break anything.", cat: "Security & Isolation", from: ["NanoClaw", "ZeroClaw"], prompt: "Add container sandboxing. Run all shell commands inside isolated Docker containers. Mount only allowed directories." },
+      { id: "allowlists", name: "Command Allowlists", desc: "You decide exactly what your AI is and isn't allowed to do. Like parental controls, but for AI.", cat: "Security & Isolation", from: ["OpenClaw", "ZeroClaw"], prompt: "Add security allowlists for commands, file paths, and network endpoints. Block and log unauthorized actions." },
+      { id: "encrypted-secrets", name: "Encrypted Secrets", desc: "Your passwords and API keys are locked in a vault. Even if someone gets your files, they can't read them.", cat: "Security & Isolation", from: ["ZeroClaw"], prompt: "Add encrypted secret storage. Encrypt API keys at rest with AES-256. Decrypt only at runtime via master key." },
+      { id: "air-gapped", name: "Air-Gapped Mode", desc: "Your AI works completely offline — nothing goes to the cloud. Maximum privacy.", cat: "Security & Isolation", from: ["ZeroClaw"], prompt: "Add air-gapped mode. Use local LLMs, disable all external API calls, store everything locally." },
+
+      // AGENT ARCHITECTURE
+      { id: "agent-loop", name: "Agentic Tool Loop", desc: "Your AI doesn't just answer — it thinks, acts, checks the result, and keeps going until the job's done.", cat: "Agent Architecture", from: ["OpenClaw", "Nanobot"], prompt: "Add an agentic tool loop. The LLM calls tools, gets results, and iterates until a final response or max iterations." },
+      { id: "agent-swarms", name: "Agent Swarms", desc: "Your AI can split into a team — one researches, one writes code, one reviews. They work together.", cat: "Agent Architecture", from: ["NanoClaw"], prompt: "Add agent swarms. Spawn specialized sub-agents (researcher, coder, reviewer) that collaborate on complex tasks." },
+      { id: "agent-to-agent", name: "Agent-to-Agent Comms", desc: "Multiple AI agents can talk to each other and coordinate, like teammates on a project.", cat: "Agent Architecture", from: ["OpenClaw"], prompt: "Add agent-to-agent communication. Support multiple sessions with sessions_list, sessions_history, sessions_send." },
+      { id: "mesh-workflows", name: "Mesh Workflows", desc: "Give your AI a big goal and it breaks it down into steps, then works through each one automatically.", cat: "Agent Architecture", from: ["OpenClaw"], prompt: "Add mesh workflows. /mesh <goal> decomposes into subtasks, plans order, runs each step, reports progress." },
+      { id: "plugin-system", name: "Plugin System", desc: "Swap out parts of your AI like Lego bricks — change the brain, the memory, or the tools with zero coding.", cat: "Agent Architecture", from: ["ZeroClaw"], prompt: "Add a trait-based plugin system. Define interfaces for Provider, Channel, Tool, Memory. Swap via config." },
+
+      // PLATFORM & DEPLOYMENT
+      { id: "docker", name: "Docker Deploy", desc: "Package your AI into a container and run it anywhere with one command. It just works.", cat: "Platform & Deployment", from: ["OpenClaw"], prompt: "Add Docker deployment. Dockerfile + docker-compose with persistent volumes, env vars, auto-restart, health checks." },
+      { id: "cloudflare", name: "Cloudflare Workers", desc: "Run your AI on Cloudflare's global network — no server to manage, scales automatically.", cat: "Platform & Deployment", from: ["Moltworker"], prompt: "Add Cloudflare Workers deployment. Adapt to run as a Worker with Durable Objects and KV/D1 for state." },
+      { id: "esp32", name: "ESP32 Microcontroller", desc: "Run your AI on a tiny $5 chip. Seriously. It connects to WiFi and talks to the cloud.", cat: "Platform & Deployment", from: ["MimiClaw"], prompt: "Add ESP32-S3 support. Minimal firmware connecting via WiFi, receiving instructions, forwarding to cloud LLMs." },
+      { id: "macos-app", name: "macOS Menu Bar", desc: "A little icon in your Mac's top menu bar — click it for quick chats and voice control.", cat: "Platform & Deployment", from: ["OpenClaw"], prompt: "Add a macOS menu bar app. System tray status, quick chat, Voice Wake toggle, Talk Mode overlay." },
+      { id: "mobile-nodes", name: "iOS & Android", desc: "A companion app on your phone that connects to your AI — with camera, location, and push notifications.", cat: "Platform & Deployment", from: ["OpenClaw"], prompt: "Add mobile companion support. Expose camera, GPS, screen recording, push notifications via gateway." },
+
+      // UX & INTERACTION
+      { id: "typing-indicators", name: "Typing Indicators", desc: "You see 'AI is thinking…' while it works on your answer. So you know it's not ignoring you.", cat: "UX & Interaction", from: ["OpenClaw"], prompt: "Add typing indicators. Send typing status while the LLM processes. Clear when response is sent." },
+      { id: "chat-commands", name: "Slash Commands", desc: "Type shortcuts like /status or /new to control your AI quickly — no need to explain in full sentences.", cat: "UX & Interaction", from: ["OpenClaw"], prompt: "Add slash commands: /status, /new, /compact, /model, /usage. Parse before sending to LLM." },
+      { id: "live-canvas", name: "Live Canvas", desc: "Your AI can show you things visually — charts, tables, forms, interactive widgets — not just text.", cat: "UX & Interaction", from: ["OpenClaw"], prompt: "Add a Live Canvas. Push interactive HTML/JS widgets, charts, tables, forms via WebSocket. Support A2UI." },
+      { id: "usage-tracking", name: "Usage Tracking", desc: "See exactly how much your AI costs to run — per conversation, per day, per model.", cat: "UX & Interaction", from: ["OpenClaw"], prompt: "Add usage tracking. Log model, tokens, cost, latency per call. Expose via /usage command." },
+      { id: "group-mgmt", name: "Group Management", desc: "In group chats, your AI only speaks when spoken to. Each group gets its own separate memory.", cat: "UX & Interaction", from: ["OpenClaw", "NanoClaw"], prompt: "Add group chat management. Respond only when mentioned. Per-group isolated memory. Admin-only commands." },
+
+      // WHY CLAW BUILD — not features (OpenClaw has those too), but architectural advantages
+      { id: "you-built-it", name: "You Built It, You Understand It", desc: "With OpenClaw you downloaded a tool. With Claw Build you learned a skill. You wrote every line with a co-pilot — you can debug, customise, and extend anything.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "Build the agent from scratch using Anti-Gravity as your AI co-pilot. Write every component yourself so you understand the full architecture — LLM integration, memory, tools, and messaging." },
+      { id: "mcp-vs-skills", name: "MCP vs Untrusted Skills", desc: "OpenClaw uses community skill files — 341 found malicious. Claw Build uses MCP, a standard protocol. No random code, no supply chain risk.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "Use MCP servers for all integrations instead of community skill files. Each integration runs as a separate process with explicit config. No arbitrary code execution, no marketplace trust issues." },
+      { id: "no-exposed-surface", name: "Not On The Internet", desc: "42,665 OpenClaw instances found exposed online (93.4% with auth bypass). Claw Build talks through Telegram only — there's nothing to hack.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "Communicate exclusively via Telegram bot with user ID whitelisting. No web server, no exposed ports, no public endpoints. The agent is unreachable from the internet." },
+      { id: "flat-cost", name: "$200 Flat — Not a Meter", desc: "OpenClaw users report $500–$5K/mo bills. Every heartbeat check = money. Claw Build runs on Claude Max ($200 flat) or free local models.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "Use Claude Max ($200/mo flat, unlimited) as primary provider. Add Ollama as a free local fallback. No per-token billing, no surprise costs, no fear of leaving the heartbeat on." },
+      { id: "copilot-meta", name: "The Builder IS The Demo", desc: "You're building an AI agent inside an AI agent. Anti-Gravity is the co-pilot AND the platform. The tool and the product are the same ecosystem.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "Use Anti-Gravity as both development environment and demonstration platform. The AI co-pilot writes code, runs commands, and tests the agent — the build process itself is the content." },
+      { id: "data-yours", name: "Your Data, Your Machine", desc: "Not 'we also have privacy.' Your code, memory, API keys, and conversations literally never leave your computer. There's no cloud to leak from.", cat: "Why Claw Build", from: ["Claw Build"], prompt: "All memory, conversations, and config stored locally. API keys in .env only. No telemetry, no cloud logging, no third-party analytics. Total offline capability with Ollama." },
+      { id: "supabase-memory", name: "Supabase + pgvector", desc: "Cloud memory that understands meaning, not just keywords. Access your AI's memory from any device.", cat: "Memory & Context", from: ["Claw Build"], prompt: "Add Supabase as a persistent memory backend alongside SQLite. Use pgvector for semantic similarity search. Store sessions for cross-device persistence." },
+    ];
+
+    // ── STATE ──
+    let selected = new Set();
+    let activeCategory = 'All';
+    let searchQuery = '';
+    const categories = ['All', ...Object.keys(CAT_CONFIG)];
+    document.getElementById('totalCount').textContent = FEATURES.length;
+
+    // ── CATEGORY NAV ──
+    const catNav = document.getElementById('catNav');
+    categories.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-btn' + (c === 'All' ? ' active' : '');
+      const cfg = CAT_CONFIG[c];
+      btn.innerHTML = c === 'All'
+        ? '<span class="emoji">🌊</span> All'
+        : `<span class="emoji">${cfg.emoji}</span> ${cfg.label}`;
+      if (c !== 'All' && cfg) btn.style.setProperty('--cat-color', cfg.color);
+      btn.onclick = () => {
+        document.querySelectorAll('.cat-btn').forEach(e => e.classList.remove('active'));
+        btn.classList.add('active');
+        if (c !== 'All') btn.style.background = cfg.color;
+        activeCategory = c;
+        // reset other button styles
+        document.querySelectorAll('.cat-btn').forEach(e => {
+          if (!e.classList.contains('active')) e.style.background = '';
+        });
+        render();
+      };
+      catNav.appendChild(btn);
+    });
+
+    // initial active style
+    document.querySelector('.cat-btn.active').style.background = '#ff5500';
+
+    document.getElementById('search').addEventListener('input', e => {
+      searchQuery = e.target.value.toLowerCase();
+      render();
+    });
+
+    function render() {
+      const content = document.getElementById('content');
+      const filtered = FEATURES.filter(f => {
+        if (activeCategory !== 'All' && f.cat !== activeCategory) return false;
+        if (searchQuery && !f.name.toLowerCase().includes(searchQuery) && !f.desc.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+
+      // Group by category
+      const grouped = {};
+      filtered.forEach(f => { (grouped[f.cat] = grouped[f.cat] || []).push(f); });
+
+      if (filtered.length === 0) {
+        content.innerHTML = '<div class="empty">No features match your search 🌴</div>';
+        updateBasket(); return;
+      }
+
+      let html = '';
+      for (const [cat, items] of Object.entries(grouped)) {
+        const cfg = CAT_CONFIG[cat];
+        html += `<div class="section-header">
+      <span class="emoji">${cfg.emoji}</span>
+      <h2 style="color:${cfg.color}">${cat}</h2>
+      <div class="line" style="background:${cfg.color}"></div>
+      <span class="count">${items.length}</span>
+    </div>`;
+        html += '<div class="section-grid">';
+        items.forEach(f => {
+          html += `<div class="card${selected.has(f.id) ? ' selected' : ''}" onclick="toggle('${f.id}')" style="--c:${cfg.color}">
+        <h3><span class="emoji">${cfg.emoji}</span> ${f.name}</h3>
+        <p>${f.desc}</p>
+        <div class="origin">${f.from.map(s => `<span>${s}</span>`).join('')}</div>
+      </div>`;
+        });
+        html += '</div>';
+      }
+      content.innerHTML = html;
+
+      // Apply card hover color via CSS var
+      document.querySelectorAll('.card').forEach(card => {
+        const c = card.style.getPropertyValue('--c');
+        card.querySelector('h3').style.color = c;
+        card.style.setProperty('--hover-border', c);
+        card.addEventListener('mouseenter', () => { if (!card.classList.contains('selected')) card.style.borderColor = c; card.querySelector('::before') });
+        card.addEventListener('mouseleave', () => { if (!card.classList.contains('selected')) card.style.borderColor = ''; });
+        // top accent bar
+        const before = card.querySelector('h3');
+        card.style.borderTopColor = selected.has(card.getAttribute('onclick')?.match(/'(.+?)'/)?.[1]) ? 'var(--green)' : '';
+      });
+
+      updateBasket();
+    }
+
+    function toggle(id) {
+      selected.has(id) ? selected.delete(id) : selected.add(id);
+      render();
+    }
+
+    function updateBasket() {
+      const count = selected.size;
+      document.getElementById('selectedCount').textContent = count;
+      document.getElementById('basketCount').textContent = count;
+      document.getElementById('basket').classList.toggle('hidden', count === 0);
+    }
+
+    function clearBasket() { selected.clear(); render(); }
+
+    function openModal() {
+      const items = FEATURES.filter(f => selected.has(f.id));
+      const grouped = {};
+      items.forEach(f => { (grouped[f.cat] = grouped[f.cat] || []).push(f); });
+      let prompt = `I want you to add the following ${items.length} features to my Claw Build AI agent.\n\nProject: TypeScript/Node.js Telegram bot at /Users/jackroberts/ClawBuild\nArchitecture: Agentic tool loop, MCP bridge, SQLite memory, hot-swappable LLM providers.\n\n`;
+      prompt += `━━━ FEATURES TO BUILD ━━━\n\n`;
+      Object.entries(grouped).forEach(([cat, feats]) => {
+        const cfg = CAT_CONFIG[cat];
+        prompt += `${cfg.emoji} ${cat}\n\n`;
+        feats.forEach((f, i) => {
+          prompt += `${i + 1}. ${f.name}\n   ${f.prompt}\n\n`;
+        });
+      });
+      prompt += `━━━━━━━━━━━━━━━━━━━━━━━\n\nImplement each feature one at a time. Create new files in appropriate src/ subdirectories. Update index.ts to wire everything. Ensure TypeScript compiles cleanly.`;
+      document.getElementById('promptOutput').textContent = prompt;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal(e) {
+      if (e && e.target !== document.getElementById('modalOverlay')) return;
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    function copyPrompt() {
+      navigator.clipboard.writeText(document.getElementById('promptOutput').textContent);
+      const t = document.getElementById('toast');
+      t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    render();
+  </script>
+</body>
+
+</html>
